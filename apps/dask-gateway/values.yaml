@@ -147,11 +147,15 @@ traefik:
           - matchExpressions:
             - key: "node-role.kubernetes.io/rs_env"
               operator: Exists
+  # Traefik proxies every client/scheduler connection of all the Dask clusters:
+  # an OOM kill drops them all at once, so keep a comfortable margin and 2 replicas.
+  replicas: 2
   resources:
     limits:
-      memory: 64Mi
+      memory: 256Mi
     requests:
-      memory: 24Mi
+      cpu: 100m
+      memory: 256Mi
   tolerations:
     - key: role
       value: rs_env
