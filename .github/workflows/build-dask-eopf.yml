@@ -449,6 +449,9 @@ jobs:
         with:
           sarif_file: trivy-results-docker.sarif
           category: ${{ steps.build.outputs.repository }}
+          # Don't wait for GitHub to process the results: nothing uses them in this job,
+          # and the wait takes minutes before timing out.
+          wait-for-processing: false
 
       - name: Display link to Trivy results
         if: ${{ matrix.proccondition && matrix.targetcondition }}
