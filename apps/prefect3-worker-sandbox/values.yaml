@@ -37,6 +37,9 @@ worker:
                 "type": "object",
                 "title": "Environment Variables",
                 "description": "Environment variables to set when starting a flow run.",
+                "default": {
+                  "PREFECT_HOME": "/tmp/prefect"
+                },
                 "additionalProperties": {
                   "anyOf": [
                     {
