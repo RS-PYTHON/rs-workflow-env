@@ -423,17 +423,19 @@ jobs:
         shell: bash
 
       - name: Restore the Trivy databases from the cache
+        id: restore-trivy-cache
         if: ${{ matrix.proccondition && matrix.targetcondition }}
         uses: RS-PYTHON/actions/.github/actions/restore-trivy-cache@develop
 
       - name: Run Trivy vulnerability scanner
         if: ${{ matrix.proccondition && matrix.targetcondition }}
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
           TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
           TRIVY_JAVA_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-java-db:1
         with:
-          version: v0.69.3
+          # Same Trivy version as all the other scans, declared in RS-PYTHON/actions and updated by Dependabot
+          version: ${{ steps.restore-trivy-cache.outputs.trivy-version }}
           cache: false # restored by restore-trivy-cache
           image-ref: ${{ steps.build.outputs.repository_and_tag }}
           format: sarif
