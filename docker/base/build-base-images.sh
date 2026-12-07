@@ -132,6 +132,7 @@ if [[ "$TARGET" == "all" || "$TARGET" == "dask" ]]; then
         rs_dpr_service/utils/logging.py
         rs_dpr_service/utils/init_opentelemetry.py
         rs_dpr_service/utils/probes.py
+        rs_dpr_service/utils/runtime.py
     )
 
     # We read the json file that contains the sets of dependency versions needed by the different processors.
