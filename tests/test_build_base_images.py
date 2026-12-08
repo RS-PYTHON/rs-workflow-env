@@ -24,6 +24,7 @@ import pytest
 
 @pytest.mark.parametrize("local_source", [True, False], ids=["local-checkout", "remote-ref"])
 def test_dask_build_stages_runner_without_changing_gateway_workdir(tmp_path, local_source):
+    """Test that the Dask base image build stages the runner without changing the gateway workdir."""
     root = Path(__file__).resolve().parents[1]
     docker = tmp_path / "docker"
     shutil.copytree(root / "docker" / "base", docker / "base", ignore=shutil.ignore_patterns("tmp"))
@@ -42,10 +43,14 @@ def test_dask_build_stages_runner_without_changing_gateway_workdir(tmp_path, loc
         "runner/__init__.py",
         "runner/eopf_runner.py",
         "runner/runner_requirements.txt",
+        "dask/__init__.py",
+        "dask/storage_access_check.py",
         "utils/__init__.py",
         "utils/settings.py",
         "utils/logging.py",
         "utils/init_opentelemetry.py",
+        "utils/probes.py",
+        "utils/runtime.py",
     )
     for relative in relative_files:
         path = source / "rs_dpr_service" / relative
