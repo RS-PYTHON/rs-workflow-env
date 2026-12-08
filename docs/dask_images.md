@@ -51,7 +51,7 @@ the `build-base-images.sh` script. They are built by the CI of rs-workflow-env.
 
 ### Experimental EOPF driver runner
 
-Both Dask base images include `rs_dpr_service.runner.eopf_runner` and the shared settings, logging and
+Both Dask base images include `rs_dpr_service.runner.eopf_runner` and the shared runtime, settings, logging and
 OpenTelemetry helpers it imports. Only this subset of rs-dpr-service is copied into `/opt/eopf-runner`, made
 importable through a site-packages `.pth` file; the REST service and its database dependencies are not installed.
 The build resolves the upstream Gateway `.in` requirements, explicit Dask/Gateway versions, dashboard dependencies
@@ -90,13 +90,27 @@ In a rebuilt processor image, the driver Job can use `python -m rs_dpr_service.r
 The images of the DPR processors are built from the base images by the
 [`docker/eopf/build_dask_eopf.py`](https://github.com/RS-PYTHON/rs-workflow-env/blob/develop/docker/eopf/build_dask_eopf.py)
 script, run by the CI of rs-workflow-env, that defines the Python and Dask versions of each image. For each processor,
-three images are built:
+two deployment variants are built:
 
 | Image | Usage |
 |---|---|
 | `ghcr.io/rs-python/dask/<processor>/k8s` | Cluster mode. |
 | `ghcr.io/rs-python/dask/<processor>/local` | Local mode. |
-| `ghcr.io/rs-python/dask/<processor>/localcluster` | Debugging in local mode: rs-dpr-service and the processor in the same image, run with a Dask `LocalCluster` (see the [experimental configurations](https://github.com/RS-PYTHON/rs-dpr-service/blob/develop/docs/doc/index.md#experimental-configurations)). |
+
+### Debug a processor locally
+
+Both variants can run a manual debug session; no separate `localcluster` image containing rs-dpr-service is
+required. Follow
+[Debug a processor locally](https://github.com/RS-PYTHON/rs-documentation/blob/develop/docs/developers/debug-processor.md)
+to mount your processor checkout, prepare a copied payload and launch EOPF directly under VS Code with a
+single-process Dask `LocalCluster`. Pure Python source changes do not require rebuilding the image; dependency
+or native-extension changes do.
+
+The base images also package `rs_dpr_service.dask.storage_access_check`: the driver runs storage checks locally
+and submits them to Gateway workers before launching EOPF. Rebuild the base and processor images together when
+updating this helper so both sides can import it.
+
+### Processor dependencies
 
 The images are available for the Level-0 processors (`l0`), the Sentinel-1 ARD processor (`s1ard`), the Sentinel-3
 OLCI processors (`s3olci`), and generic images with the EOPF CPM major versions (`cpm2`, `cpm3`). The processors and
@@ -124,7 +138,7 @@ The image of the mockup processor (`ghcr.io/rs-python/dask/mockup/<target>`) is 
 
 The CRISTAL L0 processor (`cristal-l0`) is confidential: it is installed from the package registries of the GMV GitLab,
 and its images are pushed only to the OVH private registry (Harbor), never to the GitHub registry, as
-`<OVH registry>/cristal/dask/cristal-l0/<k8s|local>` (no `localcluster` image). The private Harbor project `cristal`
+`<OVH registry>/cristal/dask/cristal-l0/<k8s|local>`. The private Harbor project `cristal`
 is created by the CI if it does not exist. Before the push, the CI checks that the CRISTAL L0 processor can be imported
 in the image, to detect e.g. a missing system library.
 

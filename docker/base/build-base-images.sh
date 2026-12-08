@@ -127,6 +127,8 @@ if [[ "$TARGET" == "all" || "$TARGET" == "dask" ]]; then
         rs_dpr_service/runner/__init__.py
         rs_dpr_service/runner/eopf_runner.py
         rs_dpr_service/runner/runner_requirements.txt
+        rs_dpr_service/dask/__init__.py
+        rs_dpr_service/dask/storage_access_check.py
         rs_dpr_service/utils/__init__.py
         rs_dpr_service/utils/settings.py
         rs_dpr_service/utils/logging.py
