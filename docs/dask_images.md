@@ -49,18 +49,68 @@ The files to build them are in the [`docker/base`](https://github.com/RS-PYTHON/
 folder: Dockerfiles for the Dask (`Dockerfile.dask.k8s`, `Dockerfile.dask.local`), Jupyter and Python base images, and
 the `build-base-images.sh` script. They are built by the CI of rs-workflow-env.
 
+### Experimental EOPF driver runner
+
+Both Dask base images include `rs_dpr_service.runner.eopf_runner` and the shared runtime, settings, logging and
+OpenTelemetry helpers it imports. Only this subset of rs-dpr-service is copied into `/opt/eopf-runner`, made
+importable through a site-packages `.pth` file; the REST service and its database dependencies are not installed.
+The build resolves the upstream Gateway `.in` requirements, explicit Dask/Gateway versions, dashboard dependencies
+and the runner's `runner_requirements.txt` together with `pip-compile`, using the target Python image. It generates
+one lock file per target (`requirements-k8s.txt` or `requirements-local.txt`) in the Gateway build context.
+The Dockerfile installs only that lock file, retains it as `/opt/requirements-dask.txt` and runs `pip check`.
+The build checks that the runner can be imported without EOPF, which is installed later in the processor image.
+
+Do not merge independently generated lock files or edit their transitive pins with `sed`: packages such as
+`s3fs`/`fsspec` and `aiobotocore`/`botocore`/`python-dateutil` must be resolved together. Regenerate the whole image's
+lock when upgrading a component. Truly incompatible direct constraints still require a compatible component
+version; the build must fail rather than bypass dependency checks. Archive the generated locks for releases.
+Derived processor images add dependencies later and must also be validated with `pip check` and a processing test.
+
+By default the build fetches the `develop` branch of rs-dpr-service and logs its resolved commit. For a reproducible
+release, set `RSPY_RUNNER_REF` to a commit or immutable tag containing the runner. To test uncommitted changes,
+use a local checkout instead:
+
+```shell
+RSPY_RUNNER_SOURCE=/absolute/path/to/rs-dpr-service \
+    ./docker/base/build-base-images.sh --target dask
+
+RSPY_RUNNER_REF=<commit-or-tag> ./docker/base/build-base-images.sh --target dask
+```
+
+For manual Dask builds (`dask` or `all`), `build-base-images.yml` selects the same branch name in rs-dpr-service
+as the workflow's source branch if it exists, otherwise `develop`. Automatic Python/Prefect-only builds do not need a runner reference.
+
+Changing the runner requires rebuilding the base images, then the derived processor images (including the mockup
+images built by rs-testmeans). A change in rs-dpr-service alone does not trigger those rebuilds automatically.
+In a rebuilt processor image, the driver Job can use `python -m rs_dpr_service.runner.eopf_runner`; see the
+[runner environment contract](https://github.com/RS-PYTHON/rs-dpr-service/blob/develop/docs/doc/index.md#experimental-standalone-driver).
+
 ## Processor images
 
 The images of the DPR processors are built from the base images by the
 [`docker/eopf/build_dask_eopf.py`](https://github.com/RS-PYTHON/rs-workflow-env/blob/develop/docker/eopf/build_dask_eopf.py)
 script, run by the CI of rs-workflow-env, that defines the Python and Dask versions of each image. For each processor,
-three images are built:
+two deployment variants are built:
 
 | Image | Usage |
 |---|---|
 | `ghcr.io/rs-python/dask/<processor>/k8s` | Cluster mode. |
 | `ghcr.io/rs-python/dask/<processor>/local` | Local mode. |
-| `ghcr.io/rs-python/dask/<processor>/localcluster` | Debugging in local mode: rs-dpr-service and the processor in the same image, run with a Dask `LocalCluster` (see the [experimental configurations](https://github.com/RS-PYTHON/rs-dpr-service/blob/develop/docs/doc/index.md#experimental-configurations)). |
+
+### Debug a processor locally
+
+Both variants can run a manual debug session; no separate `localcluster` image containing rs-dpr-service is
+required. Follow
+[Debug a processor locally](https://github.com/RS-PYTHON/rs-documentation/blob/develop/docs/developers/debug-processor.md)
+to mount your processor checkout, prepare a copied payload and launch EOPF directly under VS Code with a
+single-process Dask `LocalCluster`. Pure Python source changes do not require rebuilding the image; dependency
+or native-extension changes do.
+
+The base images also package `rs_dpr_service.dask.storage_access_check`: the driver runs storage checks locally
+and submits them to Gateway workers before launching EOPF. Rebuild the base and processor images together when
+updating this helper so both sides can import it.
+
+### Processor dependencies
 
 The images are available for the Level-0 processors (`l0`), the Sentinel-1 ARD processor (`s1ard`), the Sentinel-3
 OLCI processors (`s3olci`), and generic images with the EOPF CPM major versions (`cpm2`, `cpm3`). The processors and
@@ -88,7 +138,7 @@ The image of the mockup processor (`ghcr.io/rs-python/dask/mockup/<target>`) is 
 
 The CRISTAL L0 processor (`cristal-l0`) is confidential: it is installed from the package registries of the GMV GitLab,
 and its images are pushed only to the OVH private registry (Harbor), never to the GitHub registry, as
-`<OVH registry>/cristal/dask/cristal-l0/<k8s|local>` (no `localcluster` image). The private Harbor project `cristal`
+`<OVH registry>/cristal/dask/cristal-l0/<k8s|local>`. The private Harbor project `cristal`
 is created by the CI if it does not exist. Before the push, the CI checks that the CRISTAL L0 processor can be imported
 in the image, to detect e.g. a missing system library.
 

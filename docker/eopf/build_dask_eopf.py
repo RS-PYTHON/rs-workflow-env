@@ -17,7 +17,6 @@
 """Build the Dask EOPF/DPR Docker images for cluster and local modes."""
 
 import argparse
-import itertools
 import os
 import subprocess  # nosec
 import sys
@@ -67,7 +66,7 @@ class Image:
     confidential: bool = False
 
     def name(self, proc_name: str, prefix: str, target: str) -> str:
-        """Docker image name, e.g. ghcr.io/rs-python/dask/<proc>/<target> with target=k8s, local or localcluster"""
+        """Docker image name, e.g. ghcr.io/rs-python/dask/<proc>/<target> with target=k8s or local."""
         return f"{prefix}/dask/{proc_name}/{target}"
 
 
@@ -134,22 +133,10 @@ parser.add_argument(
     help="Build the Dask local image for local deployment",
 )
 parser.add_argument(
-    "-c",
-    "--local_cluster",
-    action="store_true",
-    help="Build the Dask LocalCluster image for local debugging",
-)
-parser.add_argument(
     "-d",
     "--docker_tags",
     default="latest",
     help="Docker tag(s) to use, as a comma-separated list e.g. 'tag1,tag2' (default: latest)",
-)
-parser.add_argument(
-    "--dpr_service_tags",
-    default="latest",
-    help="For the LocalCluster image: rs-dpr-service base image tag(s) to test, as a comma-separated list "
-    "e.g. 'my-branch-name,latest'. The first existing tag is used (default: latest)",
 )
 parser.add_argument(
     "--labels",
@@ -191,44 +178,15 @@ for line in args.labels.split("\n"):
 # Build all images ?
 build_all = args.proc == "all"
 
-# Nominal case: we build a single processor with or without local cluster
+# Nominal case: build a single processor.
 if not build_all:
-    procs_to_build: list[tuple[str, bool]] = [(args.proc, args.local_cluster)]
+    procs_to_build = [args.proc]
 
-# Build all the processors, with and without local cluster
+# Build all public processors for the selected target.
 else:
-    procs_to_build = list(
-        itertools.product(
-            [name for name, proc_image in all_procs.items() if not proc_image.confidential],
-            [False, True],
-        ),
-    )
+    procs_to_build = [name for name, proc_image in all_procs.items() if not proc_image.confidential]
 
-for proc, local_cluster in procs_to_build:
-
-    def get_dockerfile(localcluster) -> Path:
-        """Return Dockerfile to use"""
-        if localcluster:
-            return THIS_DIR / "Dockerfile.dask-eopf-localcluster"
-        # default
-        return THIS_DIR / "Dockerfile.dask-eopf"
-
-    def get_dpr_service_tag(proc_image: Image) -> str:
-        """Return the first existing rs-dpr-service image tag from --dpr_service_tags"""
-        dpr_image = f"ghcr.io/rs-python/rs-dpr-service_py{proc_image.python_version}-{proc_image.dask_version}"
-        for dpr_tag in args.dpr_service_tags.split(","):
-            if (
-                dpr_tag
-                and subprocess.run(  # nosec
-                    ["docker", "manifest", "inspect", f"{dpr_image}:{dpr_tag}"],
-                    check=False,
-                    capture_output=True,
-                ).returncode
-                == 0
-            ):
-                print(f"Use '{dpr_image}:{dpr_tag}'")
-                return dpr_tag
-        raise RuntimeError(f"Could not find any of the tags '{args.dpr_service_tags}' for the image '{dpr_image}'")
+for proc in procs_to_build:
 
     def run_command(cmd: list[str], secret_env: dict[str, str]):
         """Run command line"""
@@ -254,9 +212,7 @@ for proc, local_cluster in procs_to_build:
     image: Image = all_procs[proc]
 
     # Docker image name
-    if local_cluster:
-        registry = image.name(proc, registry_prefix, "localcluster")
-    elif args.local:
+    if args.local:
         registry = image.name(proc, registry_prefix, "local")
     else:
         registry = image.name(proc, registry_prefix, "k8s")
@@ -281,7 +237,7 @@ for proc, local_cluster in procs_to_build:
         command += ["--add-host", f"{urlparse(secrets['GMV_GITLAB_URL']).hostname}={secrets[GMV_GITLAB_IP]}"]
     command += [
         "-f",
-        str(get_dockerfile(local_cluster)),
+        str(THIS_DIR / "Dockerfile.dask-eopf"),
     ]
     for tag in args.docker_tags.split(","):
         if tag:
@@ -295,13 +251,8 @@ for proc, local_cluster in procs_to_build:
         "--build-arg", f"DASK_TAG={image.dask_version}"
     ]
 
-    # The LocalCluster image is built from the rs-dpr-service image
-    if local_cluster:
-        command += ["--build-arg", f"DPR_SERVICE_TAG={get_dpr_service_tag(image)}"]
-
     # Extract base image used from the target name (k8s or local) and add it as an argument
-    if not local_cluster:
-        command += ["--build-arg", f"BASE_IMAGE_TARGET={registry.rsplit('/', 1)[1]}"]
+    command += ["--build-arg", f"BASE_IMAGE_TARGET={registry.rsplit('/', 1)[1]}"]
 
     # Build image
     run_command(command + labels, secrets)
