@@ -19,7 +19,7 @@
 
 #s3olci==2.0.0rc1
 # Install s3olci from the "rspy" branch of the refsystem fork, migrated to CPM 3.1.0rc4 and eopf-safe 1.0.0rc1
-s3olci @ git+https://__token__:${GITLAB_EOPF_TOKEN}@gitlab.eopf.copernicus.eu/refsystem/s3olci@ef89819aa755440624ebb644bcc0c19e707d1eb1 # updated s3olci december 09, 2026
+s3olci @ git+https://__token__:${GITLAB_EOPF_TOKEN}@gitlab.eopf.copernicus.eu/refsystem/s3olci@32291babbc1e09483f8fa94f246e02f8464fa460 # updated s3olci december 09, 2026
 
 # other python dependencies
 graphviz
