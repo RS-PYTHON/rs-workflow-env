@@ -47,7 +47,7 @@ RUN \
     && layer-cleanup.sh
 
 RUN python -c "import site, pathlib; pathlib.Path(site.getsitepackages()[0], 'eopf_runner.pth').write_text('/opt/eopf-runner\n')" \
- && python -c "import rs_dpr_service.runner.eopf_runner"
+ && python -c "import rs_dpr_service.runner.eopf_runner; import rs_dpr_service.runner.conversion_runner"
 
 # Remove custom scripts
 RUN rm -f /usr/local/bin/layer-cleanup.sh
