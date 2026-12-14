@@ -129,7 +129,6 @@ if [[ "$TARGET" == "all" || "$TARGET" == "dask" ]]; then
         rs_dpr_service/runner/conversion_runner.py
         rs_dpr_service/runner/runner_requirements.txt
         rs_dpr_service/dask/__init__.py
-        rs_dpr_service/dask/call_dask.py
         rs_dpr_service/dask/storage_access_check.py
         rs_dpr_service/safe_to_zarr.py
         rs_dpr_service/s1_slc_s1ard_format.py

@@ -45,7 +45,6 @@ def test_dask_build_stages_runner_without_changing_gateway_workdir(tmp_path, loc
         "runner/conversion_runner.py",
         "runner/runner_requirements.txt",
         "dask/__init__.py",
-        "dask/call_dask.py",
         "dask/storage_access_check.py",
         "safe_to_zarr.py",
         "s1_slc_s1ard_format.py",

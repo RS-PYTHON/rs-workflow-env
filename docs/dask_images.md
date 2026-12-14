@@ -85,6 +85,16 @@ images built by rs-testmeans). A change in rs-dpr-service alone does not trigger
 In a rebuilt processor image, the driver Job can use `python -m rs_dpr_service.runner.eopf_runner`; see the
 [runner environment contract](https://github.com/RS-PYTHON/rs-dpr-service/blob/develop/docs/doc/index.md#experimental-standalone-driver).
 
+The same base also packages `rs_dpr_service.runner.conversion_runner`, `safe_to_zarr`,
+`s1_slc_s1ard_format`. SAFE to Zarr conversions use this entrypoint in
+a dedicated Job built from the CPM image, not a task submitted to a Gateway worker. Computation stays local
+to the Job, with one Dask thread by default. Both `cpm3/local` and `cpm3/k8s` must be rebuilt from the updated
+base before upgrading rs-dpr-service; recreate/select the Gateway cluster with the new image because its
+`options["image"]` selects the conversion image. Gateway workers do not need to be scaled up for conversions.
+The existing Job template, S3 Secret and RBAC are reused; temporary disk must hold the staged SAFE and Zarr.
+See the [conversion contract](https://github.com/RS-PYTHON/rs-dpr-service/blob/develop/docs/doc/index.md#safe-to-zarr-conversion)
+for runner inputs, result transport, resource sizing and cancellation.
+
 ## Processor images
 
 The images of the DPR processors are built from the base images by the
