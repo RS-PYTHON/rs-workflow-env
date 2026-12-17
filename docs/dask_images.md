@@ -6,7 +6,7 @@ dependencies, with a Dask version compatible with them. This page describes thes
 
 ## Python and Dask versions
 
-A Dask client (Jupyter kernel, rs-server-staging, rs-dpr-service) must use **the same Python and Dask versions** as
+A Dask client (Jupyter kernel, rs-server-staging, EOPF driver) must use **the same Python and Dask versions** as
 the Dask cluster it connects to. As the processors don't all use the same versions (they depend on the version of
 [EOPF CPM](https://cpm.pages.eopf.copernicus.eu/eopf-cpm/main/index.html) they use), several combinations coexist.
 They are listed in [`docker/scripts/dask-cluster-versions.yml`](https://github.com/RS-PYTHON/rs-workflow-env/blob/develop/docker/scripts/dask-cluster-versions.yml),
@@ -16,6 +16,11 @@ which is the reference used to build:
 - one Jupyter kernel per combination in the JupyterHub image, so a notebook can connect to any Dask cluster,
 - one rs-dpr-service image per combination (`rs-dpr-service_py<python>-<dask>`), see
   [DPR processors](https://github.com/RS-PYTHON/rs-dpr-service/blob/develop/docs/doc/index.md#deployment).
+
+rs-dpr-service launches processor drivers in dedicated Kubernetes Jobs, not as Dask worker tasks. The Job uses
+the selected cluster's configured image, so its driver gets the processor's environment. Version-specific service
+images remain relevant to dynamic tasktable retrieval, which still connects to workers through a Dask client;
+the migration does not yet remove all service/processor version coupling.
 
 ## Cluster mode and local mode
 
@@ -49,7 +54,7 @@ The files to build them are in the [`docker/base`](https://github.com/RS-PYTHON/
 folder: Dockerfiles for the Dask (`Dockerfile.dask.k8s`, `Dockerfile.dask.local`), Jupyter and Python base images, and
 the `build-base-images.sh` script. They are built by the CI of rs-workflow-env.
 
-### Experimental EOPF driver runner
+### Standalone processor and conversion runners
 
 Both Dask base images include `rs_dpr_service.runner.eopf_runner` and the shared runtime, settings, logging and
 OpenTelemetry helpers it imports. Only this subset of rs-dpr-service is copied into `/opt/eopf-runner`, made
@@ -83,7 +88,7 @@ as the workflow's source branch if it exists, otherwise `develop`. Automatic Pyt
 Changing the runner requires rebuilding the base images, then the derived processor images (including the mockup
 images built by rs-testmeans). A change in rs-dpr-service alone does not trigger those rebuilds automatically.
 In a rebuilt processor image, the driver Job can use `python -m rs_dpr_service.runner.eopf_runner`; see the
-[runner environment contract](https://github.com/RS-PYTHON/rs-dpr-service/blob/develop/docs/doc/index.md#experimental-standalone-driver).
+[runner environment contract](https://github.com/RS-PYTHON/rs-dpr-service/blob/develop/docs/doc/index.md#standalone-driver).
 
 The same base also packages `rs_dpr_service.runner.conversion_runner`, `safe_to_zarr`,
 `s1_slc_s1ard_format`. SAFE to Zarr conversions use this entrypoint in
