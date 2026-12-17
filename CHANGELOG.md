@@ -13,6 +13,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 >- **Fixed** for any bug fixes.
 >- **Security** in case of vulnerabilities.
 
+## [1.0a17] - 2026-12-17
+
+### Added
+
+- [PR#206](https://github.com/RS-PYTHON/rs-workflow-env/pull/206) : Install opentelemetry-instrumentation-eopf >= 0.3.0 in the Dask EOPF images
+
+### Changed
+
+- [PR#210](https://github.com/RS-PYTHON/rs-workflow-env/pull/210) : Use the shared Trivy version, updated by Dependabot
+- [PR#207](https://github.com/RS-PYTHON/rs-workflow-env/pull/207) : Do not wait for the processing of the Trivy SARIF upload
+- [PR#203](https://github.com/RS-PYTHON/rs-workflow-env/pull/203) : Migrate the EOPF images to CPM 3.1.0rc4 and eopf-safe 1.0.0rc1
+
+### Fixed
+
+- [RSPY-1275](https://github.com/RS-PYTHON/rs-workflow-env/pull/209) : Fix permission denied warning in sandbox Prefect home
+- [PR#205](https://github.com/RS-PYTHON/rs-workflow-env/pull/205) : Raise Traefik memory and run 2 replicas for dask-gateway
+
 ## [1.0a16] - 2026-11-23
 
 ### Added
