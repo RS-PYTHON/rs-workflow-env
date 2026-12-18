@@ -40,7 +40,6 @@ on:
       - '.github/workflows/build-cristal-l0.yml'
       - 'docker/eopf/build_dask_eopf.py'
       - 'docker/eopf/Dockerfile.dask-eopf'
-      - 'docker/eopf/Dockerfile.dask-eopf-localcluster'
       - 'docker/**/*dask-cristal-l0.*'
   push:
     branches: [develop, main]
@@ -49,7 +48,6 @@ on:
       - '.github/workflows/build-cristal-l0.yml'
       - 'docker/eopf/build_dask_eopf.py'
       - 'docker/eopf/Dockerfile.dask-eopf'
-      - 'docker/eopf/Dockerfile.dask-eopf-localcluster'
       - 'docker/**/*dask-cristal-l0.*'
   workflow_dispatch:
     inputs:

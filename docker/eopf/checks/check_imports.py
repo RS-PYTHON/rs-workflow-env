@@ -47,7 +47,14 @@ CHECKS = {
     "cpm3": Checks(
         # SAFE to Zarr conversion run by rs-dpr-service, with the SAFE readers of eopf-safe. scipy is needed by the
         # SAFE reader of the S1 products, but it is not an eopf or eopf-safe dependency.
-        imports={"eopf.store.convert": ["convert"], "eopf_safe": [], "scipy": []},
+        imports={
+            "eopf.store.convert": ["convert"],
+            "eopf_safe": [],
+            "scipy": [],
+            "rs_dpr_service.runner.conversion_runner": ["main"],
+            "rs_dpr_service.safe_to_zarr": ["main"],
+            "rs_dpr_service.s1_slc_s1ard_format": ["to_s1ard_format"],
+        },
         packages=["eopf", "eopf-safe", "scipy"],
         readers=["safe"],
     ),
