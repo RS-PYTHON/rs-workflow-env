@@ -804,7 +804,7 @@
         "S03HKM2IG": true,
         "S03SLS_IG": true,
         "S03OLC_IG": true,
-        "S03OLCCIG": true,
+        "S03OLCCIG": false,
         "S03SRA_IG": true,
         "S03SRACIG": true
       },
